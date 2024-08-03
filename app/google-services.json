@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "173163543840",
+    "project_id": "calicicarecat",
+    "storage_bucket": "calicicarecat.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:173163543840:android:60dad07d9b47eaa8c0eb45",
+        "android_client_info": {
+          "package_name": "com.arif.calicicarecat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDFXRCAEKeuuWw9avoie04HwqsSe61Qyo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
