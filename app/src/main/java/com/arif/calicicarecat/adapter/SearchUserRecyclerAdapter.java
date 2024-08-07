@@ -2,6 +2,7 @@ package com.arif.calicicarecat.adapter;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -40,6 +41,14 @@ public class SearchUserRecyclerAdapter extends FirestoreRecyclerAdapter<UserMode
             holder.usernameText.setText(model.getUsername() + " (Me)");
         }
 
+        FirebaseUtil.getOtherProfilePicStorageRef(model.getUserId()).getDownloadUrl()
+                .addOnCompleteListener(t -> {
+                    if (t.isSuccessful()) {
+                        Uri uri = t.getResult();
+                        AndroidUtil.setProfilePic(context, uri, holder.profilePic);
+                    }
+                });
+
         holder.itemView.setOnClickListener(view -> {
             Intent intent = new Intent(context, ChatActivity.class);
             AndroidUtil.passUserModelAsIntent(intent, model);
@@ -55,11 +64,11 @@ public class SearchUserRecyclerAdapter extends FirestoreRecyclerAdapter<UserMode
         return new UserModelViewHolder(view);
     }
 
-    @Override
-    public void onViewRecycled(@NonNull UserModelViewHolder holder) {
-        super.onViewRecycled(holder);
-        Log.d(TAG, "View recycled: " + holder.toString());
-    }
+//    @Override
+//    public void onViewRecycled(@NonNull UserModelViewHolder holder) {
+//        super.onViewRecycled(holder);
+//        Log.d(TAG, "View recycled: " + holder.toString());
+//    }
 
     class UserModelViewHolder extends RecyclerView.ViewHolder {
 

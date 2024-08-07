@@ -35,6 +35,7 @@ public class SearchDoctorActivity extends AppCompatActivity {
         searchButton = findViewById(R.id.search_user_btn);
         backButton = findViewById(R.id.back_btn);
         recyclerView = findViewById(R.id.search_user_recycler_view);
+        searchInput.requestFocus();
 
 //        searchInput.requestFocus();
 

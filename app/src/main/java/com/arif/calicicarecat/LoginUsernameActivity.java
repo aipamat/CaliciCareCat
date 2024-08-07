@@ -65,15 +65,15 @@ public class LoginUsernameActivity extends AppCompatActivity {
             public void onComplete(@NonNull Task<Void> task) {
                 setInProgress(false);
                 if (task.isSuccessful()) {
+                    usernameInput.setEnabled(false); // Disable EditText setelah username berhasil diset
                     Intent intent = new Intent(LoginUsernameActivity.this, MainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                 }
-
             }
         });
-
     }
+
 
     void getUsername() {
         setInProgress(true);
@@ -85,11 +85,13 @@ public class LoginUsernameActivity extends AppCompatActivity {
                     userModel = task.getResult().toObject(UserModel.class);
                     if (userModel != null) {
                         usernameInput.setText(userModel.getUsername());
+                        usernameInput.setEnabled(false); // Disable EditText jika username sudah ada
+                    } else {
+                        usernameInput.setEnabled(true); // Enable EditText jika username belum ada
                     }
                 }
             }
         });
-
     }
 
 
