@@ -30,6 +30,9 @@ public class LoginPhoneNumberActivity extends AppCompatActivity {
 
         progressBar.setVisibility(View.GONE);
 
+        // Set default country code to +62 (Indonesia)
+        countryCodePicker.setCountryForPhoneCode(62); // Mengatur kode negara untuk Indonesia
+
         countryCodePicker.registerCarrierNumberEditText(phoneInput);
         sendOtpBtn.setOnClickListener((v) -> {
             if (!countryCodePicker.isValidFullNumber()) {
@@ -39,10 +42,6 @@ public class LoginPhoneNumberActivity extends AppCompatActivity {
             Intent intent = new Intent(LoginPhoneNumberActivity.this, LoginOTPActivity.class);
             intent.putExtra("phone", countryCodePicker.getFullNumberWithPlus());
             startActivity(intent);
-
-
         });
-
-
     }
 }

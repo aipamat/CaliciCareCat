@@ -75,7 +75,8 @@ public class LoginOTPActivity extends AppCompatActivity {
                         .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
                             @Override
                             public void onVerificationCompleted(@NonNull PhoneAuthCredential phoneAuthCredential) {
-                                signIn(phoneAuthCredential);
+                                // Nonaktifkan sementara verifikasi otomatis
+                                // signIn(phoneAuthCredential);
                                 setInProgress(false);
                             }
 
