@@ -4,16 +4,12 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.os.Bundle;
-import android.util.Log;
 import android.view.MenuItem;
-import android.widget.ImageButton;
 
 import com.arif.calicicarecat.fragment.ChatFragment;
-import com.arif.calicicarecat.fragment.DiagnoseFragment;
+import com.arif.calicicarecat.fragment.DiagnoseMenu;
 import com.arif.calicicarecat.fragment.ProfileFragment;
 import com.arif.calicicarecat.utils.FirebaseUtil;
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -23,7 +19,7 @@ public class MainActivity extends AppCompatActivity {
     BottomNavigationView bottomNavigationView;
     ChatFragment chatFragment;
     ProfileFragment profileFragment;
-    DiagnoseFragment diagnoseFragment;
+    DiagnoseMenu diagnoseMenu;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,7 +28,7 @@ public class MainActivity extends AppCompatActivity {
 
         chatFragment = new ChatFragment();
         profileFragment = new ProfileFragment();
-        diagnoseFragment = new DiagnoseFragment();
+        diagnoseMenu = new DiagnoseMenu();
 
         bottomNavigationView = findViewById(R.id.bottom_navigation);
 
@@ -40,7 +36,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public boolean onNavigationItemSelected(@NonNull MenuItem item) {
                 if (item.getItemId() == R.id.menu_diagnose) {
-                    getSupportFragmentManager().beginTransaction().replace(R.id.main_frame_layout, diagnoseFragment).commit();
+                    getSupportFragmentManager().beginTransaction().replace(R.id.main_frame_layout, diagnoseMenu).commit();
 
                 }
                 if (item.getItemId() == R.id.menu_chat) {
