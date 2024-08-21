@@ -31,6 +31,7 @@
     <LinearLayout
         android:layout_width="200dp"
         android:layout_height="200dp"
+        android:id="@+id/btn_mulai_diagnosa"
         android:layout_below="@id/tv_selamat"
         android:background="@drawable/btn_linear_corner"
         android:gravity="center"

@@ -1,0 +1,233 @@
+package com.arif.calicicarecat.audio;
+
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.media.AudioRecord;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+import com.arif.calicicarecat.AudioActivity;
+import com.arif.calicicarecat.R;
+
+import org.tensorflow.lite.support.audio.TensorAudio;
+import org.tensorflow.lite.support.label.Category;
+import org.tensorflow.lite.task.audio.classifier.AudioClassifier;
+import org.tensorflow.lite.task.audio.classifier.Classifications;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Timer;
+import java.util.TimerTask;
+
+public class CatSoundIdentifierActivity extends AudioActivity {
+
+    private static final String TAG = "CatSoundIdentifier";
+    String modelPath = "soundclassifier_cat.tflite";
+    float probabilityThreshold = 0.3f;
+    AudioClassifier classifier;
+    private TensorAudio tensor;
+    private AudioRecord record;
+    private TimerTask timerTask;
+    private Timer timer;
+    private long startTime;
+
+    private Map<String, Float> labelScores;
+    private TextView timerTextView;
+    private TextView outputTextView;
+    private Button startRecordingButton;
+    private Button stopRecordingButton;
+
+    private static class LabelScore {
+        String label;
+        float score;
+
+        LabelScore(String label, float score) {
+            this.label = label;
+            this.score = score;
+        }
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_audio);
+
+        // Inisialisasi view dari layout
+        timerTextView = findViewById(R.id.textViewTimer);
+        outputTextView = findViewById(R.id.textViewOutput);
+        startRecordingButton = findViewById(R.id.buttonStartRecording);
+        stopRecordingButton = findViewById(R.id.buttonStopRecording);
+
+        // Menonaktifkan tombol berhenti rekaman saat awal
+        stopRecordingButton.setEnabled(false);
+
+        // Meminta izin rekam audio jika belum diberikan
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_RECORD_AUDIO);
+        }
+
+        // Set listeners untuk tombol
+        startRecordingButton.setOnClickListener(v -> onStartRecording());
+        stopRecordingButton.setOnClickListener(v -> onStopRecording());
+    }
+
+    private void onStartRecording() {
+        // Mengatur ulang output dan timer
+        resetOutputAndTimer();
+
+        // Inisialisasi peta skor label
+        labelScores = new HashMap<>();
+
+        // Memuat model dari folder aset
+        try {
+            classifier = AudioClassifier.createFromFile(this, modelPath);
+            Log.d(TAG, "Model loaded successfully");
+        } catch (IOException e) {
+            e.printStackTrace();
+            Log.e(TAG, "Error loading model", e);
+            return;
+        }
+
+        // Membuat perekam audio
+        tensor = classifier.createInputTensorAudio();
+
+        // Membuat dan memulai perekaman
+        try {
+            record = classifier.createAudioRecord();
+            record.startRecording();
+            Log.d(TAG, "Recording started");
+        } catch (Exception e) {
+            e.printStackTrace();
+            Log.e(TAG, "Error starting recording", e);
+            return;
+        }
+        startTime = System.currentTimeMillis();
+
+        // Membuat tugas timer untuk klasifikasi audio
+        timerTask = new TimerTask() {
+            @Override
+            public void run() {
+                Log.d(TAG, "Timer task triggered");
+
+                // Mengklasifikasikan data audio
+                try {
+                    int numberOfSamples = tensor.load(record);
+                    List<Classifications> output = classifier.classify(tensor);
+
+                    // Mengakumulasi hasil klasifikasi
+                    for (Category category : output.get(0).getCategories()) {
+                        if (category.getScore() > probabilityThreshold) {
+                            String label = category.getLabel();
+                            float score = category.getScore();
+                            labelScores.put(label, labelScores.getOrDefault(label, 0f) + score);
+                        }
+                    }
+
+                    // Memperbarui timer di UI
+                    long elapsedMillis = System.currentTimeMillis() - startTime;
+                    long seconds = (elapsedMillis / 1000) % 60;
+                    long minutes = (elapsedMillis / (1000 * 60)) % 60;
+                    runOnUiThread(() -> timerTextView.setText(String.format("%02d:%02d", minutes, seconds)));
+
+                    // Memeriksa apakah waktu perekaman telah melebihi 10 detik
+                    if (elapsedMillis > 10000) {
+                        // Menentukan label dengan skor akumulasi tertinggi
+                        LabelScore highestLabelScore = new LabelScore(null, 0f);
+                        for (Map.Entry<String, Float> entry : labelScores.entrySet()) {
+                            if (entry.getValue() > highestLabelScore.score) {
+                                highestLabelScore.label = entry.getKey();
+                                highestLabelScore.score = entry.getValue();
+                            }
+                        }
+
+                        // Memperbarui UI di thread utama
+                        runOnUiThread(() -> {
+                            if (highestLabelScore.label == null) {
+                                outputTextView.setText("Tidak dapat mengidentifikasi status kesehatan kucing");
+                            } else {
+                                outputTextView.setText(highestLabelScore.label);
+                            }
+                        });
+
+                        // Menghentikan perekaman dan timer
+                        runOnUiThread(() -> onStopRecording());
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    Log.e(TAG, "Error during classification", e);
+                    runOnUiThread(() -> onStopRecording());
+                }
+            }
+        };
+
+        timer = new Timer();
+        timer.scheduleAtFixedRate(timerTask, 1, 500);
+
+        // Memperbarui status tombol
+        runOnUiThread(() -> {
+            startRecordingButton.setEnabled(false);
+            stopRecordingButton.setEnabled(true);
+        });
+    }
+
+    private void resetOutputAndTimer() {
+        // Mengatur ulang output text
+        runOnUiThread(() -> outputTextView.setText(""));
+
+        // Mengatur ulang timer text
+        runOnUiThread(() -> timerTextView.setText("00:00"));
+    }
+
+    private void onStopRecording() {
+        // Menghentikan tugas timer dan perekaman
+        try {
+            if (timerTask != null) {
+                timerTask.cancel();
+            }
+            if (record != null) {
+                record.stop();
+                record.release(); // Membebaskan resource
+            }
+            if (timer != null) {
+                timer.cancel();
+            }
+
+            // Menampilkan hasil klasifikasi terakhir
+            LabelScore highestLabelScore = new LabelScore(null, 0f);
+            for (Map.Entry<String, Float> entry : labelScores.entrySet()) {
+                if (entry.getValue() > highestLabelScore.score) {
+                    highestLabelScore.label = entry.getKey();
+                    highestLabelScore.score = entry.getValue();
+                }
+            }
+
+            // Memperbarui UI dengan hasil klasifikasi terakhir
+            runOnUiThread(() -> {
+                if (highestLabelScore.label == null) {
+                    outputTextView.setText("Tidak dapat mengidentifikasi status kesehatan kucing");
+                } else {
+                    outputTextView.setText(highestLabelScore.label);
+                }
+            });
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Log.e(TAG, "Error stopping recording", e);
+        }
+
+        // Memperbarui status tombol
+        runOnUiThread(() -> {
+            startRecordingButton.setEnabled(true);
+            stopRecordingButton.setEnabled(false);
+        });
+    }
+}
