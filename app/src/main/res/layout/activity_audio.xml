@@ -16,20 +16,43 @@
         android:id="@+id/textViewTimer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
         android:layout_below="@id/waveformView"
+        android:layout_centerHorizontal="true"
         android:text="00:00"
         android:textColor="@color/black"
         android:textSize="@dimen/_45ssp" />
 
     <TextView
-        android:id="@+id/title_diagnose"
+        android:id="@+id/title_diagnose_algorithm"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/textViewTimer"
         android:gravity="center"
-        android:text="Status Kesehatan Kucing Kamu :"
+        android:text="Hasil Memakai Algoritma :"
         android:textColor="@color/black"
+        android:textSize="@dimen/_18ssp" />
+
+    <TextView
+        android:id="@+id/textViewAlgorithmOutput"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/title_diagnose_algorithm"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="@dimen/_5sdp"
+        android:text="Hasil Algoritma"
+        android:textColor="@color/black"
+        android:textSize="@dimen/_14ssp" />
+
+
+    <TextView
+        android:id="@+id/title_diagnose"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/textViewAlgorithmOutput"
+        android:gravity="center"
+        android:text="Status Memakai TFLite :"
+        android:textColor="@color/black"
+        android:layout_marginTop="@dimen/_10sdp"
         android:textSize="@dimen/_18ssp" />
 
     <TextView
@@ -38,19 +61,8 @@
         android:layout_height="wrap_content"
         android:layout_below="@id/title_diagnose"
         android:layout_centerHorizontal="true"
-        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_5sdp"
         android:text="Hasil"
-        android:textColor="@color/black"
-        android:textSize="@dimen/_14ssp" />
-
-    <TextView
-        android:id="@+id/textViewAlgorithmOutput"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/textViewOutput"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="@dimen/_10sdp"
-        android:text="Hasil Algoritma"
         android:textColor="@color/black"
         android:textSize="@dimen/_14ssp" />
 
