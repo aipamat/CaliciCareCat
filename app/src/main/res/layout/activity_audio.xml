@@ -4,12 +4,20 @@
     android:layout_height="match_parent"
     android:padding="16dp">
 
+    <com.arif.calicicarecat.audio.WaveformView
+        android:id="@+id/waveformView"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginTop="16dp"
+        android:background="#FFEEEEEE" />
+
+
     <TextView
         android:id="@+id/textViewTimer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerHorizontal="true"
-        android:layout_marginTop="@dimen/_180sdp"
+        android:layout_below="@id/waveformView"
         android:text="00:00"
         android:textColor="@color/black"
         android:textSize="@dimen/_45ssp" />
@@ -34,6 +42,18 @@
         android:text="Hasil"
         android:textColor="@color/black"
         android:textSize="@dimen/_14ssp" />
+
+    <TextView
+        android:id="@+id/textViewAlgorithmOutput"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/textViewOutput"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:text="Hasil Algoritma"
+        android:textColor="@color/black"
+        android:textSize="@dimen/_14ssp" />
+
 
     <Button
         android:id="@+id/buttonStartRecording"

@@ -22,6 +22,7 @@ import org.tensorflow.lite.task.audio.classifier.AudioClassifier;
 import org.tensorflow.lite.task.audio.classifier.Classifications;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,11 +41,15 @@ public class CatSoundIdentifierActivity extends AudioActivity {
     private Timer timer;
     private long startTime;
 
+    private List<Float> amplitudeHistory; // Menyimpan data amplitudo dari waktu ke waktu
+
     private Map<String, Float> labelScores;
     private TextView timerTextView;
     private TextView outputTextView;
+    private TextView algorithmOutputTextView;
     private Button startRecordingButton;
     private Button stopRecordingButton;
+    private WaveformView waveformView; // Menggunakan WaveformView untuk visualisasi gelombang suara
 
     private static class LabelScore {
         String label;
@@ -64,8 +69,10 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         // Inisialisasi view dari layout
         timerTextView = findViewById(R.id.textViewTimer);
         outputTextView = findViewById(R.id.textViewOutput);
+        algorithmOutputTextView = findViewById(R.id.textViewAlgorithmOutput);
         startRecordingButton = findViewById(R.id.buttonStartRecording);
         stopRecordingButton = findViewById(R.id.buttonStopRecording);
+        waveformView = findViewById(R.id.waveformView); // Inisialisasi WaveformView
 
         // Menonaktifkan tombol berhenti rekaman saat awal
         stopRecordingButton.setEnabled(false);
@@ -99,6 +106,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
 
         // Membuat perekam audio
         tensor = classifier.createInputTensorAudio();
+        amplitudeHistory = new ArrayList<>(); // Inisialisasi list untuk menyimpan data amplitudo
 
         // Membuat dan memulai perekaman
         try {
@@ -138,6 +146,11 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                     long minutes = (elapsedMillis / (1000 * 60)) % 60;
                     runOnUiThread(() -> timerTextView.setText(String.format("%02d:%02d", minutes, seconds)));
 
+                    // Memperbarui visualisasi gelombang suara
+                    float amplitude = calculateAmplitude(tensor);
+                    amplitudeHistory.add(amplitude); // Menyimpan data amplitudo
+                    runOnUiThread(() -> waveformView.updateAmplitudes(amplitudeHistory)); // Memperbarui visualisasi dengan data historis
+
                     // Memeriksa apakah waktu perekaman telah melebihi 10 detik
                     if (elapsedMillis > 10000) {
                         // Menentukan label dengan skor akumulasi tertinggi
@@ -156,6 +169,9 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                             } else {
                                 outputTextView.setText(highestLabelScore.label);
                             }
+
+                            // Menggunakan metode algoritma untuk hasil tambahan
+                            analyzeBreathingWithAlgorithm(numberOfSamples, elapsedMillis);
                         });
 
                         // Menghentikan perekaman dan timer
@@ -170,7 +186,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         };
 
         timer = new Timer();
-        timer.scheduleAtFixedRate(timerTask, 1, 500);
+        timer.scheduleAtFixedRate(timerTask, 1, 50); // Perbarui interval ke 50ms untuk pembaruan yang lebih sering
 
         // Memperbarui status tombol
         runOnUiThread(() -> {
@@ -230,4 +246,25 @@ public class CatSoundIdentifierActivity extends AudioActivity {
             stopRecordingButton.setEnabled(false);
         });
     }
+
+    private void analyzeBreathingWithAlgorithm(int numberOfSamples, long elapsedMillis) {
+        // Misalnya jumlah puncak gelombang dihitung di sini
+        int peakCount = numberOfSamples; // Contoh, Anda mungkin harus menghitung ini
+        int durationInSeconds = (int) (elapsedMillis / 1000);
+
+        // Menggunakan kelas baru untuk analisis
+        CatBreathingAnalyzer analyzer = new CatBreathingAnalyzer(algorithmOutputTextView);
+        analyzer.analyzeBreathing(peakCount, durationInSeconds);
+    }
+
+    // Metode untuk menghitung amplitudo dari TensorAudio
+    private float calculateAmplitude(TensorAudio tensor) {
+        float sum = 0f;
+        float[] buffer = tensor.getTensorBuffer().getFloatArray();
+        for (float f : buffer) {
+            sum += Math.abs(f);
+        }
+        return sum / buffer.length;
+    }
+
 }
