@@ -1,12 +1,15 @@
 package com.arif.calicicarecat.audio;
 
 import android.Manifest;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.AudioRecord;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -14,6 +17,8 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.arif.calicicarecat.AudioActivity;
+import com.arif.calicicarecat.CameraActivity;
+import com.arif.calicicarecat.FinalDiagnosaActivity;
 import com.arif.calicicarecat.R;
 
 import org.tensorflow.lite.support.audio.TensorAudio;
@@ -31,42 +36,45 @@ import java.util.TimerTask;
 
 public class CatSoundIdentifierActivity extends AudioActivity {
 
-    private static final String TAG = "CatSoundIdentifier";
-    private static final int REQUEST_RECORD_AUDIO = 1;
+    public static final String TAG = "CatSoundIdentifier";
+    public static final int REQUEST_RECORD_AUDIO = 1;
 
     String modelPath = "soundclassifier_cat.tflite";
     float probabilityThreshold = 0.3f;
     AudioClassifier classifier;
-    private TensorAudio tensor;
-    private AudioRecord record;
-    private TimerTask timerTask;
-    private Timer timer;
-    private long startTime;
+    TensorAudio tensor;
+    AudioRecord record;
+    TimerTask timerTask;
+    Timer timer;
+    long startTime;
 
-    private List<Float> amplitudeHistory; // Menyimpan data amplitudo dari waktu ke waktu
+    List<Float> amplitudeHistory; // Menyimpan data amplitudo dari waktu ke waktu
 
-    private Map<String, Float> labelScores;
-    private TextView timerTextView;
-    private TextView outputTextView;
-    private TextView algorithmOutputTextView;
-    private Button startRecordingButton;
-    private Button stopRecordingButton;
-    private WaveformView waveformView; // Menggunakan WaveformView untuk visualisasi gelombang suara
+    Map<String, Float> labelScores;
+    TextView timerTextView;
+    TextView outputTextView;
+    TextView algorithmOutputTextView;
+    TextView algorithmOutputTextViewDefinition;
+    Button startRecordingButton;
+    Button stopRecordingButton;
+    Button lanjutDiagnosaButton;
+    ImageButton backBtn;
+    WaveformView waveformView; // Menggunakan WaveformView untuk visualisasi gelombang suara
 
-    private CatBreathingAnalyzer breathingAnalyzer; // Menambahkan variabel analyzer
+    CatBreathingAnalyzer breathingAnalyzer; // Menambahkan variabel analyzer
 
-    private static class LabelScore {
-        String label;
-        float score;
+    public static class LabelScore {
+        public String label;
+        public float score;
 
-        LabelScore(String label, float score) {
+        public LabelScore(String label, float score) {
             this.label = label;
             this.score = score;
         }
     }
 
     @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
+    public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_audio);
 
@@ -74,15 +82,25 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         timerTextView = findViewById(R.id.textViewTimer);
         outputTextView = findViewById(R.id.textViewOutput);
         algorithmOutputTextView = findViewById(R.id.textViewAlgorithmOutput);
+        algorithmOutputTextViewDefinition = findViewById(R.id.textViewAlgorithmOutputDefinition);
         startRecordingButton = findViewById(R.id.buttonStartRecording);
         stopRecordingButton = findViewById(R.id.buttonStopRecording);
+        lanjutDiagnosaButton = findViewById(R.id.buttonLanjutDiagnosa);
         waveformView = findViewById(R.id.waveformView); // Inisialisasi WaveformView
+        backBtn = findViewById(R.id.back_btn);
+        backBtn.setOnClickListener(v -> onBackPressed());
 
         // Inisialisasi CatBreathingAnalyzer
-        breathingAnalyzer = new CatBreathingAnalyzer(algorithmOutputTextView);
+        breathingAnalyzer = new CatBreathingAnalyzer(algorithmOutputTextView, algorithmOutputTextViewDefinition);
 
-        // Menonaktifkan tombol berhenti rekaman saat awal
+        // Menonaktifkan tombol berhenti rekaman dan lanjut diagnosa saat awal
         stopRecordingButton.setEnabled(false);
+        lanjutDiagnosaButton.setEnabled(false);
+        lanjutDiagnosaButton.setOnClickListener(v -> {
+            // Pindah ke CameraActivity
+            Intent intent = new Intent(CatSoundIdentifierActivity.this, CameraActivity.class);
+            startActivity(intent);
+        });
 
         // Meminta izin rekam audio jika belum diberikan
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -94,7 +112,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         stopRecordingButton.setOnClickListener(v -> onStopRecording());
     }
 
-    private void onStartRecording() {
+    public void onStartRecording() {
         // Mengatur ulang output dan timer
         resetOutputAndTimer();
 
@@ -128,7 +146,6 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         startTime = System.currentTimeMillis();
 
         // Inisialisasi analyzer dan mereset hasil analisis
-        CatBreathingAnalyzer breathingAnalyzer = new CatBreathingAnalyzer(algorithmOutputTextView);
         breathingAnalyzer.reset();
 
         // Membuat tugas timer untuk klasifikasi audio
@@ -141,6 +158,8 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                 try {
                     int numberOfSamples = tensor.load(record);
                     List<Classifications> output = classifier.classify(tensor);
+
+                    Log.d("Recording", "Number of samples: " + numberOfSamples);
 
                     // Mengakumulasi hasil klasifikasi
                     for (Category category : output.get(0).getCategories()) {
@@ -162,8 +181,8 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                     amplitudeHistory.add(amplitude); // Menyimpan data amplitudo
                     runOnUiThread(() -> waveformView.updateAmplitudes(amplitudeHistory)); // Memperbarui visualisasi dengan data historis
 
-                    // Memeriksa apakah waktu perekaman telah melebihi 10 detik
-                    if (elapsedMillis > 10000) {
+                    // Memeriksa apakah waktu perekaman telah melebihi 15 detik
+                    if (elapsedMillis > 15000) { // Ubah dari 10000 ms (10 detik) ke 15000 ms (15 detik)
                         // Menentukan label dengan skor akumulasi tertinggi
                         LabelScore highestLabelScore = new LabelScore(null, 0f);
                         for (Map.Entry<String, Float> entry : labelScores.entrySet()) {
@@ -182,7 +201,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                             }
 
                             // Menggunakan metode algoritma untuk hasil tambahan
-                            analyzeBreathingWithAlgorithm(numberOfSamples, (int) (elapsedMillis / 1000));
+                            analyzeBreathingWithAlgorithm(numberOfSamples, elapsedMillis, 45);
                         });
 
                         // Menghentikan perekaman dan timer
@@ -203,11 +222,11 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         runOnUiThread(() -> {
             startRecordingButton.setEnabled(false);
             stopRecordingButton.setEnabled(true);
+            lanjutDiagnosaButton.setEnabled(false); // Dinonaktifkan selama rekaman
         });
     }
 
-
-    private void resetOutputAndTimer() {
+    public void resetOutputAndTimer() {
         // Mengatur ulang output text
         runOnUiThread(() -> outputTextView.setText(""));
 
@@ -215,7 +234,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         runOnUiThread(() -> timerTextView.setText("00:00"));
     }
 
-    private void onStopRecording() {
+    public void onStopRecording() {
         // Menghentikan tugas timer dan perekaman
         try {
             if (timerTask != null) {
@@ -229,7 +248,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                 timer.cancel();
             }
 
-            // Menampilkan hasil klasifikasi terakhir
+            // Menentukan label dengan skor akumulasi tertinggi
             LabelScore highestLabelScore = new LabelScore(null, 0f);
             for (Map.Entry<String, Float> entry : labelScores.entrySet()) {
                 if (entry.getValue() > highestLabelScore.score) {
@@ -237,6 +256,20 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                     highestLabelScore.score = entry.getValue();
                 }
             }
+
+            // Menentukan persentase berdasarkan label
+            float percentage = 0f;
+            if ("1 Kucing Sakit".equals(highestLabelScore.label)) {
+                percentage = 20f;
+            } else if ("2 Kucing Sehat".equals(highestLabelScore.label)) {
+                percentage = 0f; // Kucing Sehat
+            }
+
+            // Simpan ke SharedPreferences
+            SharedPreferences sharedPreferences = getSharedPreferences("MyPreferences", MODE_PRIVATE);
+            SharedPreferences.Editor editor = sharedPreferences.edit();
+            editor.putFloat("PERSEN_MICROPHONE", percentage);
+            editor.apply();
 
             // Memperbarui UI dengan hasil klasifikasi terakhir
             runOnUiThread(() -> {
@@ -247,7 +280,7 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                 }
 
                 // Menambahkan pemanggilan metode analisis dengan hasil terakhir
-                analyzeBreathingWithAlgorithm(amplitudeHistory.size(), System.currentTimeMillis() - startTime); // Contoh, Anda mungkin harus menghitung jumlah puncak dan durasi yang sesuai
+                analyzeBreathingWithAlgorithm(amplitudeHistory.size(), System.currentTimeMillis() - startTime, 45);
             });
 
         } catch (Exception e) {
@@ -259,27 +292,59 @@ public class CatSoundIdentifierActivity extends AudioActivity {
         runOnUiThread(() -> {
             startRecordingButton.setEnabled(true);
             stopRecordingButton.setEnabled(false);
+            lanjutDiagnosaButton.setEnabled(true); // Diaktifkan setelah rekaman berhenti
         });
     }
 
 
-    private void analyzeBreathingWithAlgorithm(int numberOfSamples, long elapsedMillis) {
-        // Menghitung puncak dan durasi dalam detik
-        int peakCount = numberOfSamples; // Contoh, Anda mungkin harus menghitung ini
-        int durationInSeconds = (int) (elapsedMillis / 100); // Menghitung durasi dalam detik
 
-        // Menggunakan kelas baru untuk analisis
-        breathingAnalyzer.analyzeBreathing(peakCount, durationInSeconds);
-    }
+    public void analyzeBreathingWithAlgorithm(int numberOfSamples, long elapsedMillis, int dBValue) {
+        // Initialize peak count to 0
+        int peakCount = 20;
 
-    // Metode untuk menghitung amplitudo dari TensorAudio
-    private float calculateAmplitude(TensorAudio tensor) {
-        float sum = 0f;
-        float[] buffer = tensor.getTensorBuffer().getFloatArray();
-        for (float f : buffer) {
-            sum += Math.abs(f);
+        // Convert dB value to amplitude
+        float amplitudeThreshold = (float) Math.pow(10, dBValue / 20);
+
+        // Iterate through the amplitude history
+        for (float amplitude : amplitudeHistory) {
+            Log.d("Amplitude", "Amplitude: " + amplitude);
+
+            // Check if the amplitude exceeds the threshold
+            if (amplitude > amplitudeThreshold) {
+                // Increment peak count
+                peakCount++;
+            }
         }
-        return sum / buffer.length;
+
+        // Calculate breathing rate based on peak count and elapsed time
+        float rate = (float) peakCount / (elapsedMillis / 1000) * 60;
+
+        int breathingRate = Math.round(rate); // Membulatkan ke angka bulat
+
+        // Menentukan status kesehatan kucing berdasarkan frekuensi pernafasan
+        String healthStatus;
+        if (breathingRate > 135) {
+            healthStatus = "Kucing Sakit";
+        } else if (breathingRate >= 32 && breathingRate <= 135) {
+            healthStatus = "Kucing Sehat";
+        } else {
+            healthStatus = "Tidak dapat mengidentifikasi status kesehatan kucing";
+        }
+
+        // Menampilkan hasil analisis di TextView
+        breathingAnalyzer.algorithmOutputTextView.post(() -> {
+            breathingAnalyzer.algorithmOutputTextView.setText("Jumlah napas: " + breathingRate);
+            breathingAnalyzer.algorithmOutputTextViewDefinition.setText(healthStatus);
+        });
     }
 
+    public float calculateAmplitude(TensorAudio tensorAudio) {
+        // Menghitung amplitudo dari tensorAudio
+        float[] audioData = tensorAudio.getTensorBuffer().getFloatArray();
+        float sum = 0;
+        for (float sample : audioData) {
+            sum += Math.abs(sample);
+        }
+        return sum / audioData.length;
+    }
 }

@@ -48,8 +48,6 @@ public class ChatActivity extends AppCompatActivity {
     String chatroomId;
     ChatroomModel chatroomModel;
     ChatRecyclerAdapter adapter;
-
-
     EditText messageInput;
     ImageButton sendMessageBtn, backBtn;
     TextView otherUsername;

@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -15,6 +16,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.cardview.widget.CardView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -31,9 +33,11 @@ import java.nio.ByteOrder;
 public class CameraActivity extends AppCompatActivity {
 
     TextView hasilDeteksi, hasilDiagnosa, judulDeteksi, judulDiagnosa;
-    ImageView fotoKucing, logo;
+    ImageView fotoKucing;
     Button ambilGambar, btnLanjut;
+    ImageButton backBtn;
     int imageSize = 224;
+    CardView cardView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,20 +45,24 @@ public class CameraActivity extends AppCompatActivity {
         setContentView(R.layout.activity_camera);
 
         // Menginisialisasi view dari layout
-        logo = findViewById(R.id.logo);
         judulDeteksi = findViewById(R.id.tvJudulHasilDeteksi);
         hasilDeteksi = findViewById(R.id.tvHasilDeteksi);
         judulDiagnosa = findViewById(R.id.tvJudulHasilDiagnosa);
         hasilDiagnosa = findViewById(R.id.tvHasilDiagnosa);
         fotoKucing = findViewById(R.id.ivFotoKucing);
         ambilGambar = findViewById(R.id.btnAmbilGambar);
+        cardView = findViewById(R.id.cardView);
         btnLanjut = findViewById(R.id.btnLanjut);
+        backBtn = findViewById(R.id.back_btn);
+        backBtn.setOnClickListener(v -> onBackPressed());
+
 
         // Set listener untuk tombol lanjut
         btnLanjut.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Toast.makeText(CameraActivity.this, "Final Diagnosa : Coming Soon", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(CameraActivity.this, FinalDiagnosaActivity.class);
+                startActivity(intent);
             }
         });
 
@@ -66,10 +74,6 @@ public class CameraActivity extends AppCompatActivity {
                 if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                     Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
                     startActivityForResult(cameraIntent, 1);
-                    judulDeteksi.setVisibility(View.VISIBLE);
-                    judulDiagnosa.setVisibility(View.VISIBLE);
-                    logo.setVisibility(View.GONE);
-                    btnLanjut.setVisibility(View.VISIBLE);
                 } else {
                     // Meminta izin kamera jika belum diberikan
                     requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 100);
@@ -126,6 +130,9 @@ public class CameraActivity extends AppCompatActivity {
                 s += String.format("%s: %.1f%%\n", classes[i], confidences[i] * 100);
             }
             hasilDiagnosa.setText(s);
+
+            cardView.setVisibility(View.VISIBLE);
+            btnLanjut.setVisibility(View.VISIBLE);
 
             // Menutup model untuk melepaskan resource jika sudah tidak digunakan
             model.close();

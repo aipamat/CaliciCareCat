@@ -20,7 +20,7 @@ public class WaveformView extends View {
     public WaveformView(Context context, AttributeSet attrs) {
         super(context, attrs);
         paint = new Paint();
-        paint.setColor(Color.RED); // Warna gelombang suara
+        paint.setColor(Color.MAGENTA); // Warna gelombang suara
         paint.setStrokeWidth(2f);
         amplitudes = new ArrayList<>();
     }

@@ -82,7 +82,7 @@ public class LoginOTPActivity extends AppCompatActivity {
 
                             @Override
                             public void onVerificationFailed(@NonNull FirebaseException e) {
-                                AndroidUtil.showToast(getApplicationContext(),"OTP verification failed");
+                                AndroidUtil.showToast(getApplicationContext(),"Verifikasi OTP gagal");
                                 setInProgress(false);
                             }
 
@@ -91,7 +91,7 @@ public class LoginOTPActivity extends AppCompatActivity {
                                 super.onCodeSent(s, forceResendingToken);
                                 verificationCode = s;
                                 resendingToken = forceResendingToken;
-                                AndroidUtil.showToast(getApplicationContext(),"OTP sent successfully");
+                                AndroidUtil.showToast(getApplicationContext(),"OTP berhasil dikirim");
                                 setInProgress(false);
                             }
                         });
@@ -125,7 +125,7 @@ public class LoginOTPActivity extends AppCompatActivity {
                     intent.putExtra("phone",phoneNumber);
                     startActivity(intent);
                 }else{
-                    AndroidUtil.showToast(getApplicationContext(),"OTP verification failed");
+                    AndroidUtil.showToast(getApplicationContext(),"Verifikasi OTP gagal");
                 }
             }
         });

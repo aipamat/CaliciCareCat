@@ -44,7 +44,7 @@ public class SearchDoctorActivity extends AppCompatActivity {
         searchButton.setOnClickListener(view -> {
             String searchTerm = searchInput.getText().toString();
             if (searchTerm.isEmpty() || searchTerm.length() < 3) {
-                searchInput.setError("Username salah");
+                searchInput.setError("Tidak ada dokter");
                 return;
             }
             setupSearchRecyclerView(searchTerm);
