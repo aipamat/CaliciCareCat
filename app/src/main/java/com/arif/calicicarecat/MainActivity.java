@@ -30,7 +30,15 @@ public class MainActivity extends AppCompatActivity {
         profileFragment = new ProfileFragment();
         diagnoseMenu = new DiagnoseMenu();
 
+
         bottomNavigationView = findViewById(R.id.bottom_navigation);
+
+        String menuItem = getIntent().getStringExtra("menu_item");
+        if ("Konsultasi".equals(menuItem)) {
+            bottomNavigationView.setSelectedItemId(R.id.menu_chat); // Sesuaikan dengan ID item menu Anda
+        } else {
+            bottomNavigationView.setSelectedItemId(R.id.menu_diagnose);
+        }
 
         bottomNavigationView.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
             @Override
@@ -55,7 +63,7 @@ public class MainActivity extends AppCompatActivity {
 
     void getFCMToken() {
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
-            if (task.isSuccessful()){
+            if (task.isSuccessful()) {
                 String token = task.getResult();
                 FirebaseUtil.currentUserDetails().update("fcmToken", token);
             }

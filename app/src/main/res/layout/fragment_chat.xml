@@ -42,4 +42,14 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/main_toolbar" />
 
+    <TextView
+        android:id="@+id/guide"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:textSize="@dimen/_10ssp"
+        android:gravity="bottom|center"
+        android:text="Cari dokter terlebih dahulu \n di pencarian diatas"
+        android:layout_marginBottom="@dimen/_20sdp"/>
+
+
 </RelativeLayout>

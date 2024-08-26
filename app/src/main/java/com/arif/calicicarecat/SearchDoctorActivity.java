@@ -1,5 +1,6 @@
 package com.arif.calicicarecat;
 
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -9,6 +10,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.TextView;
 
 import com.arif.calicicarecat.adapter.SearchUserRecyclerAdapter;
 import com.arif.calicicarecat.model.UserModel;
@@ -23,6 +25,7 @@ public class SearchDoctorActivity extends AppCompatActivity {
     EditText searchInput;
     ImageButton searchButton, backButton;
     RecyclerView recyclerView;
+    TextView guide; // Tambahkan referensi untuk TextView guide
 
     SearchUserRecyclerAdapter adapter;
 
@@ -35,9 +38,8 @@ public class SearchDoctorActivity extends AppCompatActivity {
         searchButton = findViewById(R.id.search_user_btn);
         backButton = findViewById(R.id.back_btn);
         recyclerView = findViewById(R.id.search_user_recycler_view);
+        guide = findViewById(R.id.guide); // Inisialisasi guide
         searchInput.requestFocus();
-
-//        searchInput.requestFocus();
 
         backButton.setOnClickListener(view -> onBackPressed());
 
@@ -56,6 +58,8 @@ public class SearchDoctorActivity extends AppCompatActivity {
 
         Query query = FirebaseUtil.allUserCollectionReference()
                 .whereGreaterThanOrEqualTo("username", searchTerm)
+                .whereLessThanOrEqualTo("username", searchTerm + "\uf8ff")
+                .whereEqualTo("isVeterinarian", true)
                 .orderBy("username")
                 .limit(50);
 
@@ -72,6 +76,21 @@ public class SearchDoctorActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         recyclerView.setAdapter(adapter);
         adapter.startListening();
+
+        // Set listener to monitor data changes and update guide visibility
+        adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                super.onChanged();
+                if (adapter.getItemCount() > 0) {
+                    guide.setVisibility(View.GONE);
+                    recyclerView.setVisibility(View.VISIBLE);
+                } else {
+                    guide.setVisibility(View.VISIBLE);
+                    recyclerView.setVisibility(View.GONE);
+                }
+            }
+        });
     }
 
     @Override
@@ -95,3 +114,4 @@ public class SearchDoctorActivity extends AppCompatActivity {
             adapter.startListening();
     }
 }
+

@@ -181,8 +181,8 @@ public class CatSoundIdentifierActivity extends AudioActivity {
                     amplitudeHistory.add(amplitude); // Menyimpan data amplitudo
                     runOnUiThread(() -> waveformView.updateAmplitudes(amplitudeHistory)); // Memperbarui visualisasi dengan data historis
 
-                    // Memeriksa apakah waktu perekaman telah melebihi 15 detik
-                    if (elapsedMillis > 15000) { // Ubah dari 10000 ms (10 detik) ke 15000 ms (15 detik)
+                    // Memeriksa apakah waktu perekaman telah melebihi 10 detik
+                    if (elapsedMillis > 10000) { // Ubah dari 10000 ms (10 detik)
                         // Menentukan label dengan skor akumulasi tertinggi
                         LabelScore highestLabelScore = new LabelScore(null, 0f);
                         for (Map.Entry<String, Float> entry : labelScores.entrySet()) {

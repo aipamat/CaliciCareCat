@@ -1,6 +1,8 @@
 package com.arif.calicicarecat;
 
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.media.ThumbnailUtils;
@@ -15,13 +17,15 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.arif.calicicarecat.ml.ModelImg;
+import com.arif.calicicarecat.audio.CatSoundIdentifierActivity;
+import com.arif.calicicarecat.ml.ModelGambarKucing;
 
 import org.tensorflow.lite.DataType;
 import org.tensorflow.lite.support.tensorbuffer.TensorBuffer;
@@ -32,7 +36,7 @@ import java.nio.ByteOrder;
 
 public class CameraActivity extends AppCompatActivity {
 
-    TextView hasilDeteksi, hasilDiagnosa, judulDeteksi, judulDiagnosa;
+    TextView hasilDeteksi, tvJudulHasilDeteksi;
     ImageView fotoKucing;
     Button ambilGambar, btnLanjut;
     ImageButton backBtn;
@@ -45,39 +49,31 @@ public class CameraActivity extends AppCompatActivity {
         setContentView(R.layout.activity_camera);
 
         // Menginisialisasi view dari layout
-        judulDeteksi = findViewById(R.id.tvJudulHasilDeteksi);
         hasilDeteksi = findViewById(R.id.tvHasilDeteksi);
-        judulDiagnosa = findViewById(R.id.tvJudulHasilDiagnosa);
-        hasilDiagnosa = findViewById(R.id.tvHasilDiagnosa);
         fotoKucing = findViewById(R.id.ivFotoKucing);
         ambilGambar = findViewById(R.id.btnAmbilGambar);
         cardView = findViewById(R.id.cardView);
         btnLanjut = findViewById(R.id.btnLanjut);
         backBtn = findViewById(R.id.back_btn);
-        backBtn.setOnClickListener(v -> onBackPressed());
+        tvJudulHasilDeteksi = findViewById(R.id.tvJudulHasilDeteksi);
 
+        backBtn.setOnClickListener(v -> showBackConfirmationDialog());
 
         // Set listener untuk tombol lanjut
-        btnLanjut.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(CameraActivity.this, FinalDiagnosaActivity.class);
-                startActivity(intent);
-            }
+        btnLanjut.setOnClickListener(view -> {
+            Intent intent = new Intent(CameraActivity.this, FinalDiagnosaActivity.class);
+            startActivity(intent);
         });
 
         // Set listener untuk tombol ambil gambar
-        ambilGambar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                // Meluncurkan kamera jika izin diberikan
-                if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                    startActivityForResult(cameraIntent, 1);
-                } else {
-                    // Meminta izin kamera jika belum diberikan
-                    requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 100);
-                }
+        ambilGambar.setOnClickListener(view -> {
+            // Meluncurkan kamera jika izin diberikan
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                startActivityForResult(cameraIntent, 1);
+            } else {
+                // Meminta izin kamera jika belum diberikan
+                requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 100);
             }
         });
     }
@@ -86,7 +82,7 @@ public class CameraActivity extends AppCompatActivity {
     public void classifyImage(Bitmap image) {
         try {
             // Memuat model TensorFlow Lite
-            ModelImg model = ModelImg.newInstance(getApplicationContext());
+            ModelGambarKucing model = ModelGambarKucing.newInstance(getApplicationContext());
 
             // Membuat input untuk model
             TensorBuffer inputFeature0 = TensorBuffer.createFixedSize(new int[]{1, 224, 224, 3}, DataType.FLOAT32);
@@ -109,7 +105,7 @@ public class CameraActivity extends AppCompatActivity {
             inputFeature0.loadBuffer(byteBuffer);
 
             // Menjalankan inferensi model dan mendapatkan hasil
-            ModelImg.Outputs outputs = model.process(inputFeature0);
+            ModelGambarKucing.Outputs outputs = model.process(inputFeature0);
             TensorBuffer outputFeature0 = outputs.getOutputFeature0AsTensorBuffer();
 
             float[] confidences = outputFeature0.getFloatArray();
@@ -121,15 +117,39 @@ public class CameraActivity extends AppCompatActivity {
                     maxPos = i;
                 }
             }
-            String[] classes = {"Sehat", "Sakit"};
+
+            // Sesuaikan array ini dengan nama-nama kelas yang digunakan saat melatih model
+            String[] classes = {"Sakit", "Sehat", "Bukan Kucing"};
             hasilDeteksi.setText(classes[maxPos]);
 
-            // Menampilkan hasil diagnosa
-            String s = "";
-            for (int i = 0; i < classes.length; i++) {
-                s += String.format("%s: %.1f%%\n", classes[i], confidences[i] * 100);
+            // Menetapkan deskripsi berdasarkan label
+            String description;
+            float persen = 0f;
+            switch (classes[maxPos]) {
+                case "Sakit":
+                    description = "Kemungkinan kucing kamu terdeteksi penyakit feline calicivirus.";
+                    persen = 40f;
+                    break;
+                case "Sehat":
+                    description = "Kucing kamu dalam kondisi sehat dan baik.";
+                    break;
+                case "Bukan Kucing":
+                    description = "Foto yang kamu ambil bukanlah gambar kucing.";
+                    tvJudulHasilDeteksi.setText("Hasil Foto");
+                    break;
+                default:
+                    description = "Deskripsi tidak tersedia";
+                    break;
             }
-            hasilDiagnosa.setText(s);
+
+            // Menyimpan persentase ke SharedPreferences
+            SharedPreferences sharedPreferences = getSharedPreferences("MyPreferences", MODE_PRIVATE);
+            SharedPreferences.Editor editor = sharedPreferences.edit();
+            editor.putFloat("PERSEN_GAMBAR", persen);
+            editor.apply();
+
+            TextView hasilDeskripsi = findViewById(R.id.tvHasilDeskripsi);
+            hasilDeskripsi.setText(description);
 
             cardView.setVisibility(View.VISIBLE);
             btnLanjut.setVisibility(View.VISIBLE);
@@ -140,6 +160,7 @@ public class CameraActivity extends AppCompatActivity {
             // TODO Tangani pengecualian
         }
     }
+
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
@@ -155,5 +176,25 @@ public class CameraActivity extends AppCompatActivity {
             classifyImage(image);
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private void showBackConfirmationDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Konfirmasi")
+                .setMessage("Apakah Anda yakin ingin kembali?")
+                .setPositiveButton("Ya", (dialog, which) -> {
+                    // Reset audio dan kembali ke CatSoundIdentifierActivity
+                    Intent intent = new Intent(CameraActivity.this, CatSoundIdentifierActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                    finish(); // Hapus CameraActivity dari stack
+                })
+                .setNegativeButton("Tidak", (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+
+    @Override
+    public void onBackPressed() {
+        showBackConfirmationDialog();
     }
 }

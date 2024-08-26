@@ -50,7 +50,7 @@
             android:layout_toLeftOf="@id/search_user_btn"
             android:background="@drawable/edit_text_rounded_corner"
             android:elevation="4dp"
-            android:hint="Username"
+            android:hint="Cari Dokter"
             android:padding="10dp" />
 
         <ImageButton
@@ -73,6 +73,15 @@
         android:layout_height="wrap_content"
         android:layout_below="@id/search_user_layout"
         android:padding="10dp" />
+
+    <TextView
+        android:id="@+id/guide"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:text="Pencarian dengan nama &quot;Drh. &quot; diawal"
+        android:textSize="@dimen/_10ssp"
+        android:gravity="bottom|center"
+        android:layout_marginBottom="@dimen/_20sdp"/>
 
 
 </RelativeLayout>

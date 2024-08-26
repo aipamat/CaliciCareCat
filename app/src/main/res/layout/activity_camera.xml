@@ -43,7 +43,7 @@
     <ImageView
         android:id="@+id/ivFotoKucing"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/_280sdp"
+        android:layout_height="@dimen/_250sdp"
         android:layout_centerHorizontal="true"
         android:layout_margin="@dimen/_10sdp"
         android:background="@color/black"
@@ -93,7 +93,7 @@
                 android:textSize="@dimen/_16ssp" />
 
             <TextView
-                android:id="@+id/tvJudulHasilDiagnosa"
+                android:id="@+id/tvJudulDeskripsi"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_10sdp"
@@ -106,7 +106,7 @@
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvHasilDiagnosa"
+                android:id="@+id/tvHasilDeskripsi"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_5sdp"

@@ -30,7 +30,7 @@ public class LoginOTPActivity extends AppCompatActivity {
     String phoneNumber;
     Long timeoutSeconds = 60L;
     String verificationCode;
-    PhoneAuthProvider.ForceResendingToken  resendingToken;
+    PhoneAuthProvider.ForceResendingToken resendingToken;
 
     EditText otpInput;
     Button nextBtn;
@@ -50,21 +50,21 @@ public class LoginOTPActivity extends AppCompatActivity {
 
         phoneNumber = getIntent().getExtras().getString("phone");
 
-        sendOtp(phoneNumber,false);
+        sendOtp(phoneNumber, false);
 
         nextBtn.setOnClickListener(v -> {
-            String enteredOtp  = otpInput.getText().toString();
-            PhoneAuthCredential credential =  PhoneAuthProvider.getCredential(verificationCode,enteredOtp);
+            String enteredOtp = otpInput.getText().toString();
+            PhoneAuthCredential credential = PhoneAuthProvider.getCredential(verificationCode, enteredOtp);
             signIn(credential);
         });
 
-        resendOtpTextView.setOnClickListener((v)->{
-            sendOtp(phoneNumber,true);
+        resendOtpTextView.setOnClickListener((v) -> {
+            sendOtp(phoneNumber, true);
         });
 
     }
 
-    void sendOtp(String phoneNumber,boolean isResend){
+    void sendOtp(String phoneNumber, boolean isResend) {
         startResendTimer();
         setInProgress(true);
         PhoneAuthOptions.Builder builder =
@@ -82,7 +82,7 @@ public class LoginOTPActivity extends AppCompatActivity {
 
                             @Override
                             public void onVerificationFailed(@NonNull FirebaseException e) {
-                                AndroidUtil.showToast(getApplicationContext(),"Verifikasi OTP gagal");
+                                AndroidUtil.showToast(getApplicationContext(), "Verifikasi OTP gagal");
                                 setInProgress(false);
                             }
 
@@ -91,41 +91,41 @@ public class LoginOTPActivity extends AppCompatActivity {
                                 super.onCodeSent(s, forceResendingToken);
                                 verificationCode = s;
                                 resendingToken = forceResendingToken;
-                                AndroidUtil.showToast(getApplicationContext(),"OTP berhasil dikirim");
+                                AndroidUtil.showToast(getApplicationContext(), "OTP berhasil dikirim");
                                 setInProgress(false);
                             }
                         });
-        if(isResend){
+        if (isResend) {
             PhoneAuthProvider.verifyPhoneNumber(builder.setForceResendingToken(resendingToken).build());
-        }else{
+        } else {
             PhoneAuthProvider.verifyPhoneNumber(builder.build());
         }
 
     }
 
-    void setInProgress(boolean inProgress){
-        if(inProgress){
+    void setInProgress(boolean inProgress) {
+        if (inProgress) {
             progressBar.setVisibility(View.VISIBLE);
             nextBtn.setVisibility(View.GONE);
-        }else{
+        } else {
             progressBar.setVisibility(View.GONE);
             nextBtn.setVisibility(View.VISIBLE);
         }
     }
 
-    void signIn(PhoneAuthCredential phoneAuthCredential){
+    void signIn(PhoneAuthCredential phoneAuthCredential) {
         //login and go to next activity
         setInProgress(true);
         mAuth.signInWithCredential(phoneAuthCredential).addOnCompleteListener(new OnCompleteListener<AuthResult>() {
             @Override
             public void onComplete(@NonNull Task<AuthResult> task) {
                 setInProgress(false);
-                if(task.isSuccessful()){
-                    Intent intent = new Intent(LoginOTPActivity.this,LoginUsernameActivity.class);
-                    intent.putExtra("phone",phoneNumber);
+                if (task.isSuccessful()) {
+                    Intent intent = new Intent(LoginOTPActivity.this, LoginUsernameActivity.class);
+                    intent.putExtra("phone", phoneNumber);
                     startActivity(intent);
-                }else{
-                    AndroidUtil.showToast(getApplicationContext(),"Verifikasi OTP gagal");
+                } else {
+                    AndroidUtil.showToast(getApplicationContext(), "Verifikasi OTP gagal");
                 }
             }
         });
@@ -133,22 +133,22 @@ public class LoginOTPActivity extends AppCompatActivity {
 
     }
 
-    void startResendTimer(){
+    void startResendTimer() {
         resendOtpTextView.setEnabled(false);
         Timer timer = new Timer();
         timer.scheduleAtFixedRate(new TimerTask() {
             @Override
             public void run() {
                 timeoutSeconds--;
-                resendOtpTextView.setText("Resend OTP in "+timeoutSeconds +" seconds");
-                if(timeoutSeconds<=0){
-                    timeoutSeconds =60L;
+                resendOtpTextView.setText("Mengirim Ulang OTP " + timeoutSeconds + " Detik");
+                if (timeoutSeconds <= 0) {
+                    timeoutSeconds = 60L;
                     timer.cancel();
                     runOnUiThread(() -> {
                         resendOtpTextView.setEnabled(true);
                     });
                 }
             }
-        },0,1000);
+        }, 0, 1000);
     }
 }

@@ -127,7 +127,7 @@ public class ProfileFragment extends Fragment {
     void updateBtnClick() {
         String newUsername = usernameInput.getText().toString();
         if (newUsername.isEmpty() || newUsername.length() < 3) {
-            usernameInput.setError("Username harus lebih dari 3 karakter");
+            usernameInput.setError("Nama harus lebih dari 3 karakter");
             return;
         }
         currentUserModel.setUsername(newUsername);
