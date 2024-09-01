@@ -76,4 +76,9 @@ public class FirebaseUtil {
                 .child(otherUserId);
     }
 
+    public static DocumentReference getUserDetails(String userId) {
+        return FirebaseFirestore.getInstance().collection("users").document(userId);
+    }
+
+
 }
